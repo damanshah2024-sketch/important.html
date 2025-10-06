@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>A Special Question ❤️</title>
+  <style>
+    :root{
+      --bg:#0f0a14;
+      --card:#111018;
+      --accent:#ff4d6d;
+      --muted:#c7c1d8;
+      --glass: rgba(255,255,255,0.04);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;background: radial-gradient(circle at 10% 10%, #1b1220 0%, var(--bg) 40%);color:var(--muted)}
+
+    /* ---------------------------
+       PASSWORD SCREEN (FORM STYLE)
+       --------------------------- */
+    #password-screen {
+      position:fixed;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0.5));
+      z-index:9999;
+      padding:24px;
+    }
+    #password-box{
+      width:100%;
+      max-width:420px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:16px;
+      padding:22px;
+      box-shadow: 0 20px 60px rgba(2,2,8,0.6);
+      text-align:center;
+      border:1px solid rgba(255,255,255,0.04);
+    }
+    #password-box h2{margin:4px 0 12px;color:whitesmoke}
+    #password-box p{color:var(--muted);margin:0 0 14px}
+    #password-box input[type="password"]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.06);
+      background:rgba(255,255,255,0.02);
+      color:var(--muted);
+      outline:none;
+      font-size:15px;
+    }
+    #password-box .pw-actions{margin-top:12px;display:flex;gap:10px;justify-content:center}
+    #password-box button{
+      padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700;
+    }
+    #pw-enter{background:linear-gradient(90deg,var(--accent),#ff8aa1);color:white}
+    #pw-cancel{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    #pw-error{color:#ff8888;margin-top:10px;display:none}
+
+    /* hide proposal content until unlocked */
+    .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px; display:none}
+
+    /* ---------------------------
+       ORIGINAL PROPOSAL STYLES (kept as before)
+       --------------------------- */
+    .card{
+      width:min(920px,96%);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:20px;padding:28px;box-shadow: 0 10px 40px rgba(2,2,8,0.6);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.04);
+      display:grid;grid-template-columns: 420px 1fr;gap:24px;align-items:center
+    }
+
+    /* left visual */
+    .left{display:flex;flex-direction:column;align-items:center;gap:16px;padding:12px}
+    .heart-wrap{width:320px;height:320px;display:grid;place-items:center;cursor:pointer}
+    .heart{
+      width:220px;height:220px;background:linear-gradient(135deg,var(--accent),#ff9db1);border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+      transform:rotate(-45deg) scale(0.9);display:block;position:relative;animation:beat 1100ms infinite ease-in-out;
+      box-shadow: 0 15px 40px rgba(255,77,109,0.18), inset 0 -6px 18px rgba(255,255,255,0.06);
+    }
+    .heart::before,.heart::after{content:'';position:absolute;width:220px;height:220px;border-radius:50%;background:inherit;top:0;left:0}
+    .heart::before{transform:translateX(-50%)}
+    .heart::after{transform:translateY(-50%)}
+
+    @keyframes beat{
+      0%,100%{transform:rotate(-45deg) scale(0.92)}
+      50%{transform:rotate(-45deg) scale(1.02)}
+    }
+
+    /* 💓 Hover = faster heartbeat */
+    .heart-wrap:hover .heart{
+      animation: beat-fast 600ms infinite ease-in-out;
+      box-shadow: 0 25px 70px rgba(255,77,109,0.35), inset 0 -8px 22px rgba(255,255,255,0.08);
+    }
+    @keyframes beat-fast{
+      0%,100%{transform:rotate(-45deg) scale(0.94)}
+      50%{transform:rotate(-45deg) scale(1.08)}
+    }
+
+    .caption{font-size:14px;color:var(--muted);text-align:center;max-width:360px}
+
+    /* right content */
+    .right{padding:8px 16px}
+    h1{margin:6px 0 6px;font-size:30px;line-height:1.02;color:whitesmoke}
+    .sub{color:#d9d2e8;margin-bottom:12px}
+
+    .poem{background:var(--glass);padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);min-height:140px}
+    .poem p{margin:0;font-size:16px;line-height:1.6}
+
+    .controls{display:flex;gap:12px;margin-top:18px}
+    button{cursor:pointer;border:0;padding:12px 18px;border-radius:10px;font-weight:600}
+    .btn-open{background:linear-gradient(90deg,var(--accent),#ff8aa1);color:white;box-shadow:0 8px 20px rgba(255,77,109,0.18)}
+
+    /* modal */
+    .modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(3,2,8,0.6);backdrop-filter: blur(4px);opacity:0;pointer-events:none;transition:opacity .24s}
+    .modal.show{opacity:1;pointer-events:auto}
+    .dialog{width:min(720px,94%);background:linear-gradient(180deg,#0c0810, #121018);padding:26px;border-radius:16px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 20px 60px rgba(2,2,8,0.7);text-align:center}
+    .dialog h2{margin:6px 0 12px;color:whitesmoke}
+    .dialog .message{font-size:18px;color:var(--muted);line-height:1.5}
+    .dialog .ask{font-size:26px;color:#ffdce3;margin:16px 0}
+    .dialog .choices{display:flex;gap:12px;justify-content:center;margin-top:18px}
+    .accept{background:linear-gradient(90deg,#ffd6e0,#ff7b9a);padding:12px 22px;border-radius:12px;border:0;font-weight:700}
+    .maybe{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:12px 18px;border-radius:12px;color:var(--muted)}
+
+    .result{font-size:40px;font-weight:800;color:#fff;margin-top:18px}
+
+    @media (max-width:880px){
+      .card{grid-template-columns:1fr;}
+      .heart-wrap{width:220px;height:220px}
+    }
+
+    .footer{position:absolute;left:18px;bottom:12px;font-size:12px;color:rgba(255,255,255,0.28)}
+
+    canvas#confetti{position:absolute;inset:0;pointer-events:none}
+  </style>
+</head>
+<body>
+  <!-- PASSWORD SCREEN -->
+  <div id="password-screen" aria-hidden="false">
+    <div id="password-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+      <h2 id="pwTitle">🔐 Enter Password to Unlock</h2>
+      <p>Enter the password to view this special message.</p>
+      <input id="passwordInput" type="password" placeholder="Enter password" aria-label="Password">
+      <div class="pw-actions">
+        <button id="pwEnter" onclick="checkPassword()" aria-label="Enter password">Unlock</button>
+        <button id="pwCancel" onclick="cancelAccess()" aria-label="Cancel">Cancel</button>
+      </div>
+      <div id="pw-error" role="status" aria-live="polite">❌ Wrong password! Try again.</div>
+    </div>
+  </div>
+
+  <div class="center" id="proposalContent" aria-hidden="true">
+    <div class="card" role="main">
+      <canvas id="confetti"></canvas>
+      <div class="left">
+        <div class="heart-wrap" id="heartWrap" aria-hidden="true">
+          <div class="heart" id="heart"></div>
+        </div>
+        <div class="caption">A little heart for you — click "Open my heart" to read what's inside.</div>
+      </div>
+      <div class="right">
+        <h1>Mhunjhi Rani❤️</h1>
+        <div class="sub">Syeda Ume Rubab. I love you mari pyari Rani❤️</div>
+
+        <div class="poem" id="poem">
+          <p id="poemText">Ap mari zindagi ho—<br>Dil karta hay harpal apkay sath guazaru.<br><br>
+          (Yeh paigham <strong>sidha dil</strong> sey — batao kya tum mere ho?)</p>
+        </div>
+
+        <div class="controls">
+          <button class="btn-open" id="openBtn">Open my heart</button>
+        </div>
+
+        <div style="margin-top:14px;color:rgba(255,255,255,0.16);font-size:13px">Tip: Press the big heart or the "Open my heart" button for a surprise.</div>
+      </div>
+
+      <div class="footer">Made with ❤️ — Say it honestly.</div>
+    </div>
+  </div>
+
+  <!-- modal -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="dialog">
+      <h2 id="modalTitle">I have something to ask...</h2>
+      <div class="message" id="modalMessage">Rubab may apsay itni mhobat karta hu jo bata nahe sakhta apkay bina mari zindagi ka har pal adhura hay</div>
+      <div class="ask" id="askText">Will you be mine? 💍</div>
+      <div class="choices">
+        <button class="accept" id="yesBtn">Yes, with all my heart</button>
+        <button class="maybe" id="noBtn">Can we talk? (Maybe)</button>
+      </div>
+      <div id="final" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- PASSWORD LOGIC ----------
+    const correctPassword = "orange110"; // <-- Change your password here
+    const pwScreen = document.getElementById('password-screen');
+    const pwInput = document.getElementById('passwordInput');
+    const pwError = document.getElementById('pw-error');
+    const proposalContent = document.getElementById('proposalContent');
+
+    function showPasswordError(show){
+      pwError.style.display = show ? 'block' : 'none';
+    }
+
+    function checkPassword(){
+      const val = pwInput.value;
+      if(val === correctPassword){
+        // unlock: hide password screen, show proposal
+        pwScreen.style.display = 'none';
+        pwScreen.setAttribute('aria-hidden','true');
+        proposalContent.style.display = 'flex';
+        proposalContent.setAttribute('aria-hidden','false');
+      } else {
+        showPasswordError(true);
+        // small shake effect (optional)
+        try{
+          document.getElementById('password-box').animate([
+            { transform: 'translateX(-6px)' },
+            { transform: 'translateX(6px)' },
+            { transform: 'translateX(-4px)' },
+            { transform: 'translateX(4px)' },
+            { transform: 'translateX(0)' }
+          ], { duration: 300 });
+        }catch(e){}
+      }
+    }
+
+    function cancelAccess(){
+      // simple behavior: go blank page
+      document.body.innerHTML = '';
+      document.body.style.background = '#000';
+    }
+
+    // Allow Enter key to submit password
+    pwInput.addEventListener('keydown', function(e){
+      if(e.key === 'Enter') checkPassword();
+    });
+
+    // ---------- ORIGINAL INTERACTIONS (kept intact) ----------
+    const modal = document.getElementById('modal');
+    const openBtn = document.getElementById('openBtn');
+    const heartWrap = document.getElementById('heartWrap');
+    const heart = document.getElementById('heart');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const final = document.getElementById('final');
+    const poemText = document.getElementById('poemText');
+
+    function playMelody(){
+      try{
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [440, 660, 880, 660, 440];
+        let t = ctx.currentTime;
+        notes.forEach((f,i)=>{
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = f; g.gain.value = 0.06;
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t + i*0.18);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + i*0.18 + 0.16);
+          o.stop(t + i*0.18 + 0.17);
+        });
+      }catch(e){}
+    }
+
+    function showModal(){
+      modal.classList.add('show');
+      playMelody();
+      startConfetti();
+    }
+
+    openBtn.addEventListener('click', showModal);
+    heartWrap.addEventListener('click', showModal);
+
+    yesBtn.addEventListener('click', ()=>{
+      final.innerHTML = `<div class="result">You said YES! ✨</div>`;
+      triggerBigConfetti();
+      document.querySelector('.ask').textContent = `You made me the happiest — thank you!`;
+      setTimeout(()=>{modal.classList.remove('show')},4000);
+    });
+
+    noBtn.addEventListener('click', ()=>{
+      final.innerHTML = `<div style="margin-top:12px;color:var(--muted)">It's okay — let's talk whenever you're ready.</div>`;
+      setTimeout(()=>{modal.classList.remove('show')},3000);
+    });
+
+    // --- Confetti
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = innerWidth;
+    let H = canvas.height = innerHeight;
+    window.addEventListener('resize', ()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight});
+    const colors = ['#ff4d6d','#ffd6e0','#ff9db1','#fff3f6','#ffd7aa'];
+    let pieces = [];
+    function startConfetti(){
+      pieces = [];
+      for(let i=0;i<80;i++) pieces.push(createPiece());
+      runConfetti();
+      setTimeout(()=>{pieces = []},4500);
+    }
+    function triggerBigConfetti(){
+      pieces = [];
+      for(let i=0;i<220;i++) pieces.push(createPiece(true));
+      runConfetti();
+      setTimeout(()=>{pieces = []},6000);
+    }
+    function createPiece(big=false){
+      return {
+        x: Math.random()*W,
+        y: Math.random()*H - H*0.3,
+        size: (big?8:4) + Math.random()*6,
+        vx: (Math.random()-0.5)*6,
+        vy: 2 + Math.random()*4,
+        rot: Math.random()*360,
+        vr: (Math.random()-0.5)*10,
+        color: colors[Math.floor(Math.random()*colors.length)]
+      }
+    }
+    let confReq;
+    function runConfetti(){
+      cancelAnimationFrame(confReq);
+      function frame(){
+        ctx.clearRect(0,0,W,H);
+        pieces.forEach(p=>{
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.05;
+          ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+          ctx.restore();
+        });
+        confReq = requestAnimationFrame(frame);
+      }
+      frame();
+      setTimeout(()=>cancelAnimationFrame(confReq),7000);
+    }
+
+    window.addEventListener('keydown', (e)=>{ if(e.key==='Escape') modal.classList.remove('show') });
+  </script>
+</body>
+</html>
